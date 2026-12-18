@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Paper Crane Studio</title>
+  <style>
+    :root {
+      --bg: #f8f4ed;
+      --surface: #fffdf9;
+      --surface-alt: #f0e9dd;
+      --ink: #2f2923;
+      --muted: #6f6559;
+      --accent: #7aa6cf;
+      --accent-dark: #5c88b3;
+      --border: #e5dccd;
+      --shadow: 0 10px 30px rgba(74, 58, 42, 0.08);
+      --radius: 20px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      overscroll-behavior: none;
+    }
+
+    .app-shell {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .screen {
+      display: none;
+      width: 100%;
+      max-width: 760px;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .screen.active {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .welcome-card,
+    .color-panel,
+    .complete-card {
+      width: 100%;
+      max-width: 540px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 36px 28px;
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+
+    .hero-crane {
+      width: 190px;
+      margin: 0 auto 14px;
+    }
+
+    .hero-svg {
+      width: 100%;
+      height: auto;
+      animation: float 4s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+
+    .brand-title {
+      font-size: clamp(1.9rem, 5vw, 2.45rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    .brand-subtitle {
+      color: var(--muted);
+      font-size: 1.05rem;
+      margin-bottom: 28px;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.18s ease, opacity 0.18s ease;
+    }
+
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-lg { padding: 13px 28px; font-size: 1rem; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-dark); }
+    .btn-secondary { background: var(--surface-alt); color: var(--ink); }
+    .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+    .btn-accent { background: #f4d3a1; color: #463218; }
+
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .panel-header { margin-bottom: 20px; }
+
+    .paper-preview-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    .paper-preview-shadow {
+      filter: drop-shadow(0 12px 18px rgba(74, 58, 42, 0.12));
+    }
+
+    .preview-svg { width: 170px; height: 170px; }
+
+    .color-label {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .swatch {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      border: 2px solid transparent;
+      border-radius: 14px;
+      padding: 8px 4px;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .swatch.selected {
+      border-color: var(--ink);
+      background: rgba(0, 0, 0, 0.03);
+    }
+
+    .swatch-circle {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.4);
+    }
+
+    .swatch-name { font-size: 0.72rem; color: var(--muted); }
+
+    .panel-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    #screen-fold.active {
+      height: calc(100dvh - 32px);
+      max-height: 860px;
+      justify-content: space-between;
+    }
+
+    .tutorial-top {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px 18px;
+      box-shadow: 0 4px 14px rgba(74, 58, 42, 0.05);
+    }
+
+    .top-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .step-badge {
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: var(--surface-alt);
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 8px;
+      background: var(--surface-alt);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .step-title { font-size: clamp(1.05rem, 2.8vw, 1.3rem); margin-bottom: 3px; }
+    .step-desc { color: var(--muted); font-size: 0.9rem; }
+
+    .stage-wrap {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 280px;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .origami-svg {
+      width: min(88vw, 440px);
+      height: min(88vw, 440px);
+      touch-action: none;
+      overflow: visible;
+    }
+
+    .hint-banner {
+      position: absolute;
+      top: 8px;
+      background: rgba(47, 41, 35, 0.88);
+      color: #fff;
+      font-size: 0.82rem;
+      padding: 7px 14px;
+      border-radius: 999px;
+      z-index: 10;
+    }
+
+    .hidden { display: none !important; }
+    .stage-toast { margin-top: 4px; font-size: 0.84rem; color: var(--muted); }
+
+    .handle-pulse {
+      animation: pulseRing 1.6s infinite;
+      cursor: grab;
+    }
+    .handle-pulse:active { cursor: grabbing; }
+
+    @keyframes pulseRing {
+      0% { r: 16; opacity: 0.85; }
+      70% { r: 26; opacity: 0.2; }
+      100% { r: 16; opacity: 0.85; }
+    }
+
+    .controls-bar {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px;
+      box-shadow: 0 4px 14px rgba(74, 58, 42, 0.05);
+    }
+
+    .controls-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .complete-title { font-size: 1.65rem; margin-bottom: 6px; }
+
+    .crane-viewer {
+      margin: 22px auto;
+      height: 250px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 900px;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .crane-viewer:active { cursor: grabbing; }
+    .crane-3d-wrap { transform-style: preserve-3d; transition: transform 0.08s linear; }
+    .final-crane-svg {
+      width: min(74vw, 290px);
+      height: auto;
+      filter: drop-shadow(0 18px 20px rgba(74, 58, 42, 0.16));
+    }
+
+    @media (max-width: 480px) {
+      .welcome-card, .color-panel, .complete-card { padding: 26px 18px; }
+      .btn { padding: 9px 14px; font-size: 0.84rem; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <section id="screen-welcome" class="screen active" aria-label="Welcome">
+      <div class="welcome-card">
+        <div class="hero-crane" aria-hidden="true">
+          <svg viewBox="0 0 240 200" class="hero-svg">
+            <defs>
+              <linearGradient id="heroGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#b8d8f0" />
+                <stop offset="100%" stop-color="#8fb8de" />
+              </linearGradient>
+            </defs>
+            <polygon points="120,100 50,40 105,115" fill="url(#heroGrad)" stroke="#ffffff" stroke-width="1.5" />
+            <polygon points="120,100 190,45 135,115" fill="#9bc3e6" stroke="#ffffff" stroke-width="1.5" />
+            <polygon points="105,115 120,100 135,115 120,152" fill="#7aa6cf" stroke="#ffffff" stroke-width="1.5" />
+            <polygon points="105,115 72,168 88,125" fill="#6b96bf" stroke="#ffffff" stroke-width="1.5" />
+            <polygon points="135,115 170,150 155,118" fill="#8bb4dc" stroke="#ffffff" stroke-width="1.5" />
+            <polygon points="170,150 190,145 172,138" fill="#7aa6cf" stroke="#ffffff" stroke-width="1.5" />
+          </svg>
+        </div>
+        <h1 class="brand-title">Paper Crane Studio</h1>
+        <p class="brand-subtitle">Fold your own little crane.</p>
+        <button id="btn-to-colors" class="btn btn-primary btn-lg">Start Folding</button>
+      </div>
+    </section>
+
+    <section id="screen-color" class="screen" aria-label="Paper Color Selection">
+      <div class="color-panel">
+        <header class="panel-header">
+          <h2>Choose Your Paper</h2>
+          <p class="muted">Pick a shade for your origami sheet.</p>
+        </header>
+
+        <div class="paper-preview-wrap">
+          <div class="paper-preview-shadow">
+            <svg id="preview-svg" viewBox="0 0 220 220" class="preview-svg">
+              <rect id="preview-sheet" x="20" y="20" width="180" height="180" rx="2" fill="#a8d0ee" />
+              <polygon id="preview-fold-corner" points="165,200 200,165 200,200" fill="#f7f4ee" opacity="0.9" />
+              <line x1="20" y1="20" x2="200" y2="200" stroke="rgba(0,0,0,0.06)" stroke-dasharray="4 4" />
+            </svg>
+          </div>
+          <span id="selected-color-name" class="color-label">Pastel Blue</span>
+        </div>
+
+        <div id="swatch-grid" class="swatch-grid" role="radiogroup" aria-label="Paper colors"></div>
+
+        <div class="panel-actions">
+          <button id="btn-back-welcome" class="btn btn-ghost">Back</button>
+          <button id="btn-start-folding" class="btn btn-primary btn-lg">Start</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-fold" class="screen" aria-label="Interactive Folding Tutorial">
+      <header class="tutorial-top">
+        <div class="top-row">
+          <span id="step-badge" class="step-badge">Step 01 / 13</span>
+          <div class="progress-track" aria-label="Folding progress">
+            <div id="progress-fill" class="progress-fill"></div>
+          </div>
+          <button id="btn-exit-color" class="icon-btn" title="Choose Color">Colors</button>
+        </div>
+        <h2 id="step-title" class="step-title">Step 01: 삼각형으로 반 접기</h2>
+        <p id="step-desc" class="step-desc">오른쪽 꼭짓점을 왼쪽 꼭짓점으로 드래그하세요.</p>
+      </header>
+
+      <main class="stage-wrap">
+        <div id="gesture-hint-banner" class="hint-banner hidden"></div>
+        <svg id="origami-svg" viewBox="0 0 400 400" class="origami-svg" role="img" aria-label="Interactive origami paper">
+          <defs>
+            <linearGradient id="frontShade" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="rgba(255,255,255,0.22)" />
+              <stop offset="100%" stop-color="rgba(0,0,0,0.08)" />
+            </linearGradient>
+            <filter id="dropShadow" x="-15%" y="-15%" width="130%" height="130%">
+              <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#5c4b3c" flood-opacity="0.14" />
+            </filter>
+          </defs>
+          <rect x="0" y="0" width="400" height="400" fill="transparent" />
+          <g id="layer-base" filter="url(#dropShadow)"></g>
+          <g id="layer-crease"></g>
+          <g id="layer-flap"></g>
+          <g id="layer-hint" pointer-events="none"></g>
+          <g id="layer-handle"></g>
+        </svg>
+        <div id="stage-toast" class="stage-toast">빛나는 꼭짓점을 직접 잡고 화살표 방향으로 드래그하세요.</div>
+      </main>
+
+      <footer class="controls-bar">
+        <div class="controls-row">
+          <button id="btn-prev" class="btn btn-secondary">Previous</button>
+          <button id="btn-undo" class="btn btn-secondary">Undo</button>
+          <button id="btn-redo" class="btn btn-secondary">Redo</button>
+          <button id="btn-next" class="btn btn-primary" disabled>Next Step</button>
+        </div>
+        <div class="controls-row">
+          <button id="btn-replay" class="btn btn-ghost">Replay Animation</button>
+          <button id="btn-hint" class="btn btn-ghost">Show Hint</button>
+          <button id="btn-auto" class="btn btn-accent">Auto Fold</button>
+        </div>
+      </footer>
+    </section>
+
+    <section id="screen-complete" class="screen" aria-label="Completion">
+      <div class="complete-card">
+        <h2 class="complete-title">Your paper crane is complete!</h2>
+        <p class="muted">Drag on the crane below to rotate and inspect it from any angle.</p>
+
+        <div id="crane-viewer" class="crane-viewer">
+          <div id="crane-3d-wrap" class="crane-3d-wrap">
+            <svg id="final-crane-svg" viewBox="0 0 320 260" class="final-crane-svg">
+              <defs>
+                <linearGradient id="finalShade" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="rgba(255,255,255,0.28)" />
+                  <stop offset="100%" stop-color="rgba(0,0,0,0.16)" />
+                </linearGradient>
+              </defs>
+              <polygon id="fc-wing-l" points="160,128 55,48 135,148" stroke="rgba(255,255,255,0.75)" stroke-width="1.5" />
+              <polygon id="fc-wing-r" points="160,128 265,52 185,148" stroke="rgba(255,255,255,0.75)" stroke-width="1.5" />
+              <polygon id="fc-tail" points="135,148 82,228 112,155" stroke="rgba(255,255,255,0.7)" stroke-width="1.5" />
+              <polygon id="fc-neck" points="185,148 238,210 212,150" stroke="rgba(255,255,255,0.7)" stroke-width="1.5" />
+              <polygon id="fc-head" points="238,210 266,204 242,192" stroke="rgba(255,255,255,0.7)" stroke-width="1.5" />
+              <polygon id="fc-body" points="160,128 135,148 160,192 185,148" stroke="rgba(255,255,255,0.8)" stroke-width="1.5" />
+              <polygon points="160,128 55,48 135,148" fill="url(#finalShade)" opacity="0.6" />
+              <polygon points="160,128 265,52 185,148" fill="url(#finalShade)" opacity="0.4" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="panel-actions">
+          <button id="btn-fold-again" class="btn btn-primary btn-lg">Fold Again</button>
+          <button id="btn-choose-another" class="btn btn-secondary btn-lg">Choose Another Color</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const PAPER_COLORS = [
+        { id: "blue", name: "Pastel Blue", front: "#a8d0ee", back: "#f7f3eb", edge: "#7aa6cf" },
+        { id: "pink", name: "Pastel Pink", front: "#f2c1cf", back: "#fdf8f4", edge: "#cf8da1" },
+        { id: "yellow", name: "Pastel Yellow", front: "#f5e39e", back: "#fcfaf2", edge: "#d4b95e" },
+        { id: "mint", name: "Mint", front: "#b3e0cc", back: "#f7fbf8", edge: "#78b59b" },
+        { id: "lavender", name: "Lavender", front: "#cfc4e8", back: "#f9f7fc", edge: "#9c8bc4" },
+        { id: "coral", name: "Coral", front: "#f2b09b", back: "#fdf7f3", edge: "#cf8067" },
+        { id: "ivory", name: "Ivory", front: "#f0e8da", back: "#fffdf9", edge: "#c7bba6" },
+        { id: "navy", name: "Navy", front: "#3c5473", back: "#ece6dc", edge: "#26384f" }
+      ];
+
+      const STEPS = [
+        {
+          num: 1,
+          title: "삼각형으로 반 접기",
+          desc: "오른쪽 꼭짓점을 왼쪽 꼭짓점으로 드래그하세요.",
+          hint: "빛나는 오른쪽 끝을 잡아 왼쪽 끝까지 쭉 끌어오세요.",
+          foldLine: { x1: 200, y1: 80, x2: 200, y2: 290 },
+          basePoly: [[200, 80], [50, 290], [200, 290]],
+          flapPoly: [[200, 80], [350, 290], [200, 290]],
+          handle: { x: 350, y: 290 },
+          target: { x: 50, y: 290 },
+          duration: 500,
+          resultPolys: [{ pts: [[200, 80], [50, 290], [200, 290]], side: "front" }]
+        },
+        {
+          num: 2,
+          title: "주머니 벌려 눌러 접기",
+          desc: "왼쪽 접힌 부분을 오른쪽으로 펼쳐 눌러 접으세요.",
+          hint: "화살표 안쪽을 벌려 사각형 모양이 되도록 오른쪽으로 당기세요.",
+          foldLine: { x1: 200, y1: 80, x2: 200, y2: 290 },
+          basePoly: [[200, 80], [50, 290], [200, 290]],
+          flapPoly: [[200, 80], [115, 200], [200, 290]],
+          handle: { x: 115, y: 200 },
+          target: { x: 285, y: 200 },
+          duration: 520,
+          resultPolys: [
+            { pts: [[200, 80], [50, 290], [200, 290]], side: "front" },
+            { pts: [[200, 80], [295, 190], [200, 290]], side: "back" }
+          ]
+        },
+        {
+          num: 3,
+          title: "뒤집기",
+          desc: "오른쪽 끝을 왼쪽으로 넘겨 반대면을 보세요.",
+          hint: "종이 전체를 반대면으로 뒤집는 동작입니다.",
+          foldLine: { x1: 200, y1: 80, x2: 200, y2: 290 },
+          basePoly: [[200, 80], [105, 190], [200, 290]],
+          flapPoly: [[200, 80], [295, 190], [200, 290]],
+          handle: { x: 295, y: 190 },
+          target: { x: 105, y: 190 },
+          duration: 520,
+          resultPolys: [{ pts: [[200, 80], [105, 190], [200, 290], [295, 190]], side: "front" }]
+        },
+        {
+          num: 4,
+          title: "반대쪽도 눌러 접기",
+          desc: "왼쪽 꼭짓점을 오른쪽으로 펼쳐 사각 기본형을 완성하세요.",
+          hint: "반대쪽 주머니도 펼쳐서 다이아몬드 모양을 만드세요.",
+          foldLine: { x1: 200, y1: 80, x2: 200, y2: 290 },
+          basePoly: [[200, 80], [295, 190], [200, 290]],
+          flapPoly: [[200, 80], [105, 190], [200, 290]],
+          handle: { x: 105, y: 190 },
+          target: { x: 295, y: 190 },
+          duration: 520,
+          resultPolys: [{ pts: [[200, 75], [305, 185], [200, 305], [95, 185]], side: "front" }]
+        },
+        {
+          num: 5,
+          title: "아이스크림 접기 (앞면)",
+          desc: "오른쪽 모서리를 가운데 선에 맞춰 접어 올리세요.",
+          hint: "오른쪽 꼭짓점을 가운데 수직선으로 드래그하세요.",
+          foldLine: { x1: 200, y1: 75, x2: 245, y2: 255 },
+          basePoly: [[200, 75], [200, 305], [95, 185]],
+          flapPoly: [[200, 75], [305, 185], [200, 305]],
+          handle: { x: 305, y: 185 },
+          target: { x: 200, y: 185 },
+          duration: 480,
+          resultPolys: [
+            { pts: [[200, 75], [250, 245], [200, 305], [150, 245]], side: "front" },
+            { pts: [[200, 75], [250, 245], [200, 190]], side: "back" },
+            { pts: [[200, 75], [150, 245], [200, 190]], side: "back" }
+          ]
+        },
+        {
+          num: 6,
+          title: "위쪽 뾰족하게 접기",
+          desc: "아래쪽 꼭짓점을 위로 들어 올려 윗선을 따라 접으세요.",
+          hint: "아래쪽 끝을 위로 쭉 끌어올려 긴 마름모 모양으로 만드세요.",
+          foldLine: { x1: 150, y1: 190, x2: 250, y2: 190 },
+          basePoly: [[200, 75], [250, 190], [150, 190]],
+          flapPoly: [[150, 190], [250, 190], [200, 315]],
+          handle: { x: 200, y: 315 },
+          target: { x: 200, y: 65 },
+          duration: 560,
+          resultPolys: [{ pts: [[200, 65], [248, 190], [200, 315], [152, 190]], side: "front" }]
+        },
+        {
+          num: 7,
+          title: "뒤쪽도 똑같이 접기",
+          desc: "오른쪽 모서리를 왼쪽으로 드래그해서 뒷면을 맞추세요.",
+          hint: "종이를 돌려 뒷면도 길쭉한 마름모로 접습니다.",
+          foldLine: { x1: 200, y1: 65, x2: 200, y2: 315 },
+          basePoly: [[200, 65], [152, 190], [200, 315]],
+          flapPoly: [[200, 65], [248, 190], [200, 315]],
+          handle: { x: 248, y: 190 },
+          target: { x: 152, y: 190 },
+          duration: 500,
+          resultPolys: [{ pts: [[200, 65], [248, 190], [200, 315], [152, 190]], side: "front" }]
+        },
+        {
+          num: 8,
+          title: "길쭉한 마름모 완성",
+          desc: "오른쪽 아래 가장자리를 가운데 선에 맞춰 좁게 접으세요.",
+          hint: "학의 목과 꼬리가 될 수 있도록 얇게 접어줍니다.",
+          foldLine: { x1: 200, y1: 65, x2: 222, y2: 250 },
+          basePoly: [[200, 65], [200, 315], [152, 190]],
+          flapPoly: [[200, 65], [248, 190], [200, 315]],
+          handle: { x: 248, y: 190 },
+          target: { x: 200, y: 190 },
+          duration: 480,
+          resultPolys: [{ pts: [[200, 65], [228, 220], [200, 325], [172, 220]], side: "front" }]
+        },
+        {
+          num: 9,
+          title: "왼쪽도 좁게 접기",
+          desc: "왼쪽 아래 가장자리를 가운데 선에 맞춰 접으세요.",
+          hint: "오른쪽과 대칭이 되도록 안쪽으로 접어줍니다.",
+          foldLine: { x1: 200, y1: 65, x2: 178, y2: 250 },
+          basePoly: [[200, 65], [228, 220], [200, 325]],
+          flapPoly: [[200, 65], [172, 220], [200, 325]],
+          handle: { x: 172, y: 220 },
+          target: { x: 200, y: 220 },
+          duration: 480,
+          resultPolys: [{ pts: [[200, 65], [232, 200], [200, 330], [168, 200]], side: "front" }]
+        },
+        {
+          num: 10,
+          title: "뒷면도 좁게 접기",
+          desc: "오른쪽 옆면을 넘겨 뒷면도 똑같이 좁게 접습니다.",
+          hint: "아래쪽 양 갈래가 얇아지는 단계입니다.",
+          foldLine: { x1: 200, y1: 65, x2: 200, y2: 330 },
+          basePoly: [[200, 65], [168, 200], [200, 330]],
+          flapPoly: [[200, 65], [232, 200], [200, 330]],
+          handle: { x: 232, y: 200 },
+          target: { x: 168, y: 200 },
+          duration: 500,
+          resultPolys: [
+            { pts: [[200, 65], [235, 195], [200, 260], [165, 195]], side: "front" },
+            { pts: [[200, 260], [172, 335], [188, 205]], side: "front" },
+            { pts: [[200, 260], [228, 335], [212, 205]], side: "front" }
+          ]
+        },
+        {
+          num: 11,
+          title: "안쪽으로 접기 (꼬리)",
+          desc: "왼쪽 아래 다리를 위로 꺾어 안쪽 접기하세요.",
+          hint: "왼쪽 아래 끝을 비스듬히 위로 올려 꼬리를 만듭니다.",
+          foldLine: { x1: 168, y1: 205, x2: 196, y2: 235 },
+          basePoly: [[200, 65], [235, 195], [200, 255], [165, 195]],
+          flapPoly: [[172, 335], [188, 205], [200, 255]],
+          handle: { x: 172, y: 335 },
+          target: { x: 105, y: 120 },
+          duration: 560,
+          resultPolys: [
+            { pts: [[200, 65], [235, 195], [200, 255], [165, 195]], side: "front" },
+            { pts: [[168, 205], [105, 120], [185, 225]], side: "front" },
+            { pts: [[200, 255], [228, 335], [212, 205]], side: "front" }
+          ]
+        },
+        {
+          num: 12,
+          title: "안쪽으로 접기 (목과 머리)",
+          desc: "오른쪽 아래 다리를 위로 올려 학의 목을 세우세요.",
+          hint: "오른쪽 끝을 위로 길게 올려 머리 위치를 잡아줍니다.",
+          foldLine: { x1: 204, y1: 235, x2: 232, y2: 205 },
+          basePoly: [[200, 65], [235, 195], [200, 255], [165, 195]],
+          flapPoly: [[228, 335], [212, 205], [200, 255]],
+          handle: { x: 228, y: 335 },
+          target: { x: 295, y: 115 },
+          duration: 560,
+          resultPolys: [
+            { pts: [[200, 65], [235, 195], [200, 255], [165, 195]], side: "front" },
+            { pts: [[168, 205], [105, 120], [185, 225]], side: "front" },
+            { pts: [[232, 205], [295, 115], [215, 225]], side: "front" }
+          ]
+        },
+        {
+          num: 13,
+          title: "날개 펴고 부리 접기 (완성)",
+          desc: "위쪽 날개를 아래로 내려 입체적인 학을 완성하세요!",
+          hint: "맨 위 꼭짓점을 아래로 당기면 날개가 활짝 펴집니다.",
+          foldLine: { x1: 165, y1: 180, x2: 235, y2: 180 },
+          basePoly: [[168, 205], [105, 120], [185, 225]],
+          flapPoly: [[165, 180], [235, 180], [200, 65]],
+          handle: { x: 200, y: 65 },
+          target: { x: 200, y: 260 },
+          duration: 620,
+          resultPolys: [
+            { pts: [[200, 175], [88, 95], [168, 196]], side: "front" },
+            { pts: [[200, 175], [312, 100], [232, 196]], side: "front" },
+            { pts: [[168, 196], [112, 275], [146, 205]], side: "front" },
+            { pts: [[232, 196], [288, 260], [260, 200]], side: "front" }
+          ]
+        }
+      ];
+
+      const state = {
+        selectedColor: PAPER_COLORS[0],
+        stepIndex: 0,
+        completedSteps: new Set(),
+        undoStack: [],
+        redoStack: [],
+        isDragging: false,
+        isAnimating: false,
+        progress: 0,
+        hintVisible: false,
+        rotX: 8,
+        rotY: -12
+      };
+
+      const screens = {
+        welcome: document.getElementById("screen-welcome"),
+        color: document.getElementById("screen-color"),
+        fold: document.getElementById("screen-fold"),
+        complete: document.getElementById("screen-complete")
+      };
+
+      const els = {
+        swatchGrid: document.getElementById("swatch-grid"),
+        previewSheet: document.getElementById("preview-sheet"),
+        previewCorner: document.getElementById("preview-fold-corner"),
+        colorName: document.getElementById("selected-color-name"),
+        stepBadge: document.getElementById("step-badge"),
+        stepTitle: document.getElementById("step-title"),
+        stepDesc: document.getElementById("step-desc"),
+        progressFill: document.getElementById("progress-fill"),
+        svg: document.getElementById("origami-svg"),
+        layerBase: document.getElementById("layer-base"),
+        layerCrease: document.getElementById("layer-crease"),
+        layerFlap: document.getElementById("layer-flap"),
+        layerHint: document.getElementById("layer-hint"),
+        layerHandle: document.getElementById("layer-handle"),
+        hintBanner: document.getElementById("gesture-hint-banner"),
+        toast: document.getElementById("stage-toast"),
+        btnPrev: document.getElementById("btn-prev"),
+        btnNext: document.getElementById("btn-next"),
+        btnUndo: document.getElementById("btn-undo"),
+        btnRedo: document.getElementById("btn-redo"),
+        btnReplay: document.getElementById("btn-replay"),
+        btnHint: document.getElementById("btn-hint"),
+        btnAuto: document.getElementById("btn-auto"),
+        craneViewer: document.getElementById("crane-viewer"),
+        crane3dWrap: document.getElementById("crane-3d-wrap")
+      };
+
+      const SVG_NS = "http://www.w3.org/2000/svg";
+      const createSvgEl = (tag, attrs = {}) => {
+        const el = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+        return el;
+      };
+      const ptsToStr = (pts) => pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+      const lerp = (a, b, t) => a + (b - a) * t;
+
+      function reflectPoint(p, line) {
+        const { x1, y1, x2, y2 } = line;
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const lenSq = dx * dx + dy * dy || 1;
+        const t = ((p[0] - x1) * dx + (p[1] - y1) * dy) / lenSq;
+        return [2 * (x1 + t * dx) - p[0], 2 * (y1 + t * dy) - p[1]];
+      }
+
+      function getSvgPoint(evt) {
+        const rect = els.svg.getBoundingClientRect();
+        return {
+          x: ((evt.clientX - rect.left) / rect.width) * 400,
+          y: ((evt.clientY - rect.top) / rect.height) * 400
+        };
+      }
+
+      function showScreen(name) {
+        Object.values(screens).forEach((s) => s.classList.remove("active"));
+        screens[name].classList.add("active");
+      }
+
+      function initSwatches() {
+        els.swatchGrid.innerHTML = "";
+        PAPER_COLORS.forEach((color) => {
+          const btn = document.createElement("button");
+          btn.className = "swatch" + (color.id === state.selectedColor.id ? " selected" : "");
+          btn.type = "button";
+          btn.innerHTML = `
+            <span class="swatch-circle" style="background:${color.front}"></span>
+            <span class="swatch-name">${color.name}</span>
+          `;
+          btn.addEventListener("click", () => {
+            state.selectedColor = color;
+            initSwatches();
+            if (screens.fold.classList.contains("active")) renderStep();
+            if (screens.complete.classList.contains("active")) applyFinalCraneColor();
+          });
+          els.swatchGrid.appendChild(btn);
+        });
+        els.previewSheet.setAttribute("fill", state.selectedColor.front);
+        els.previewCorner.setAttribute("fill", state.selectedColor.back);
+        els.colorName.textContent = state.selectedColor.name;
+      }
+
+      function renderStep() {
+        const step = STEPS[state.stepIndex];
+        const done = state.completedSteps.has(state.stepIndex);
+        state.progress = done ? 1 : 0;
+
+        const padded = String(step.num).padStart(2, "0");
+        const total = String(STEPS.length).padStart(2, "0");
+        els.stepBadge.textContent = `Step ${padded} / ${total}`;
+        els.stepTitle.textContent = `Step ${padded}: ${step.title}`;
+        els.stepDesc.textContent = step.desc;
+
+        els.progressFill.style.width = `${((state.stepIndex + (done ? 1 : 0)) / STEPS.length) * 100}%`;
+        els.btnPrev.disabled = state.stepIndex === 0;
+        els.btnNext.disabled = !done;
+        els.btnNext.textContent = state.stepIndex === STEPS.length - 1 ? "완성 보기" : "다음 단계";
+        els.btnUndo.disabled = state.undoStack.length === 0;
+        els.btnRedo.disabled = state.redoStack.length === 0;
+
+        els.hintBanner.textContent = step.hint;
+        els.hintBanner.classList.toggle("hidden", !state.hintVisible);
+        els.toast.textContent = done
+          ? "접기 완료! '다음 단계'를 눌러 계속하세요."
+          : "빛나는 꼭짓점을 직접 잡고 화살표 방향으로 드래그하세요.";
+
+        drawPaper(step, state.progress);
+      }
+
+      function drawPaper(step, t) {
+        const { front, back, edge } = state.selectedColor;
+        els.layerBase.innerHTML = "";
+        els.layerCrease.innerHTML = "";
+        els.layerFlap.innerHTML = "";
+        els.layerHint.innerHTML = "";
+        els.layerHandle.innerHTML = "";
+
+        if (t >= 1 && state.completedSteps.has(state.stepIndex) && !state.isAnimating) {
+          step.resultPolys.forEach((poly) => {
+            els.layerBase.appendChild(
+              createSvgEl("polygon", {
+                points: ptsToStr(poly.pts),
+                fill: poly.side === "back" ? back : front,
+                stroke: "rgba(255,255,255,0.85)",
+                "stroke-width": "1.6",
+                "stroke-linejoin": "round"
+              })
+            );
+          });
+          return;
+        }
+
+        els.layerBase.appendChild(
+          createSvgEl("polygon", {
+            points: ptsToStr(step.basePoly),
+            fill: front,
+            stroke: "rgba(255,255,255,0.8)",
+            "stroke-width": "1.5",
+            "stroke-linejoin": "round"
+          })
+        );
+
+        els.layerCrease.appendChild(
+          createSvgEl("line", {
+            x1: step.foldLine.x1,
+            y1: step.foldLine.y1,
+            x2: step.foldLine.x2,
+            y2: step.foldLine.y2,
+            stroke: edge,
+            "stroke-width": "2.2",
+            "stroke-dasharray": "6 5",
+            opacity: "0.8"
+          })
+        );
+
+        const movingPts = step.flapPoly.map((p) => {
+          const rp = reflectPoint(p, step.foldLine);
+          return [lerp(p[0], rp[0], t), lerp(p[1], rp[1], t)];
+        });
+
+        els.layerFlap.appendChild(
+          createSvgEl("polygon", {
+            points: ptsToStr(movingPts),
+            fill: t > 0.5 ? back : front,
+            stroke: "rgba(255,255,255,0.9)",
+            "stroke-width": "1.6",
+            "stroke-linejoin": "round"
+          })
+        );
+
+        els.layerFlap.appendChild(
+          createSvgEl("polygon", {
+            points: ptsToStr(movingPts),
+            fill: "url(#frontShade)",
+            opacity: String(Math.sin(t * Math.PI) * 0.7),
+            "pointer-events": "none"
+          })
+        );
+
+        if (t < 0.99 && !state.isAnimating) {
+          els.layerHint.appendChild(
+            createSvgEl("circle", {
+              cx: step.target.x,
+              cy: step.target.y,
+              r: "11",
+              fill: "none",
+              stroke: edge,
+              "stroke-width": "2",
+              "stroke-dasharray": "4 3",
+              opacity: "0.8"
+            })
+          );
+
+          els.layerHint.appendChild(
+            createSvgEl("line", {
+              x1: step.handle.x,
+              y1: step.handle.y,
+              x2: step.target.x,
+              y2: step.target.y,
+              stroke: edge,
+              "stroke-width": "2",
+              "stroke-dasharray": "5 5",
+              opacity: state.hintVisible ? "0.95" : "0.5"
+            })
+          );
+
+          const hx = lerp(step.handle.x, step.target.x, t);
+          const hy = lerp(step.handle.y, step.target.y, t);
+
+          els.layerHandle.appendChild(
+            createSvgEl("circle", {
+              cx: hx,
+              cy: hy,
+              r: "20",
+              fill: "rgba(255,255,255,0.35)",
+              stroke: edge,
+              "stroke-width": "2",
+              class: "handle-pulse"
+            })
+          );
+          els.layerHandle.appendChild(
+            createSvgEl("circle", {
+              cx: hx,
+              cy: hy,
+              r: "10",
+              fill: edge,
+              stroke: "#fff",
+              "stroke-width": "2.5",
+              style: "cursor: grab;"
+            })
+          );
+        }
+      }
+
+      function animateFold(fromT, toT, duration, onDone) {
+        const step = STEPS[state.stepIndex];
+        state.isAnimating = true;
+        const start = performance.now();
+
+        function frame(now) {
+          const ratio = Math.min(1, (now - start) / duration);
+          const eased = 1 - Math.pow(1 - ratio, 3);
+          state.progress = lerp(fromT, toT, eased);
+          drawPaper(step, state.progress);
+          if (ratio < 1) requestAnimationFrame(frame);
+          else {
+            state.isAnimating = false;
+            if (onDone) onDone();
+          }
+        }
+        requestAnimationFrame(frame);
+      }
+
+      function completeCurrentStep() {
+        if (!state.completedSteps.has(state.stepIndex)) {
+          state.undoStack.push(state.stepIndex);
+          state.redoStack = [];
+          state.completedSteps.add(state.stepIndex);
+        }
+        state.hintVisible = false;
+        renderStep();
+      }
+
+      let activePointerId = null;
+
+      els.svg.addEventListener("pointerdown", (evt) => {
+        if (state.isAnimating || state.completedSteps.has(state.stepIndex)) return;
+        const step = STEPS[state.stepIndex];
+        const pt = getSvgPoint(evt);
+        if (Math.hypot(pt.x - step.handle.x, pt.y - step.handle.y) > 70) return;
+
+        activePointerId = evt.pointerId;
+        state.isDragging = true;
+        els.svg.setPointerCapture(evt.pointerId);
+        evt.preventDefault();
+      });
+
+      els.svg.addEventListener("pointermove", (evt) => {
+        if (!state.isDragging || evt.pointerId !== activePointerId) return;
+        const step = STEPS[state.stepIndex];
+        const pt = getSvgPoint(evt);
+        const vx = step.target.x - step.handle.x;
+        const vy = step.target.y - step.handle.y;
+        const vLenSq = vx * vx + vy * vy || 1;
+        state.progress = Math.max(0, Math.min(1, ((pt.x - step.handle.x) * vx + (pt.y - step.handle.y) * vy) / vLenSq));
+        drawPaper(step, state.progress);
+        evt.preventDefault();
+      });
+
+      function endDrag(evt) {
+        if (!state.isDragging || evt.pointerId !== activePointerId) return;
+        state.isDragging = false;
+        try { els.svg.releasePointerCapture(evt.pointerId); } catch (_) {}
+        activePointerId = null;
+
+        const step = STEPS[state.stepIndex];
+        if (state.progress >= 0.6) {
+          animateFold(state.progress, 1, step.duration * (1 - state.progress + 0.2), completeCurrentStep);
+        } else {
+          animateFold(state.progress, 0, 250);
+        }
+      }
+      els.svg.addEventListener("pointerup", endDrag);
+      els.svg.addEventListener("pointercancel", endDrag);
+
+      function applyFinalCraneColor() {
+        const { front, back, edge } = state.selectedColor;
+        document.getElementById("fc-wing-l").setAttribute("fill", front);
+        document.getElementById("fc-wing-r").setAttribute("fill", front);
+        document.getElementById("fc-body").setAttribute("fill", edge);
+        document.getElementById("fc-tail").setAttribute("fill", front);
+        document.getElementById("fc-neck").setAttribute("fill", front);
+        document.getElementById("fc-head").setAttribute("fill", back);
+      }
+
+      let rotDragging = false, lastX = 0, lastY = 0;
+      els.craneViewer.addEventListener("pointerdown", (e) => {
+        rotDragging = true; lastX = e.clientX; lastY = e.clientY;
+        els.craneViewer.setPointerCapture(e.pointerId);
+      });
+      els.craneViewer.addEventListener("pointermove", (e) => {
+        if (!rotDragging) return;
+        state.rotY += (e.clientX - lastX) * 0.6;
+        state.rotX = Math.max(-45, Math.min(45, state.rotX - (e.clientY - lastY) * 0.6));
+        lastX = e.clientX; lastY = e.clientY;
+        els.crane3dWrap.style.transform = `rotateX(${state.rotX}deg) rotateY(${state.rotY}deg)`;
+      });
+      els.craneViewer.addEventListener("pointerup", () => { rotDragging = false; });
+
+      document.getElementById("btn-to-colors").addEventListener("click", () => showScreen("color"));
+      document.getElementById("btn-back-welcome").addEventListener("click", () => showScreen("welcome"));
+      document.getElementById("btn-start-folding").addEventListener("click", () => { showScreen("fold"); renderStep(); });
+      document.getElementById("btn-exit-color").addEventListener("click", () => showScreen("color"));
+      els.btnPrev.addEventListener("click", () => { if (state.stepIndex > 0) { state.stepIndex--; renderStep(); } });
+      els.btnNext.addEventListener("click", () => {
+        if (state.stepIndex < STEPS.length - 1) { state.stepIndex++; renderStep(); }
+        else { applyFinalCraneColor(); showScreen("complete"); }
+      });
+      els.btnUndo.addEventListener("click", () => {
+        if (!state.undoStack.length) return;
+        const u = state.undoStack.pop();
+        state.redoStack.push(u); state.completedSteps.delete(u); state.stepIndex = u; renderStep();
+      });
+      els.btnRedo.addEventListener("click", () => {
+        if (!state.redoStack.length) return;
+        const r = state.redoStack.pop();
+        state.undoStack.push(r); state.completedSteps.add(r); state.stepIndex = r; renderStep();
+      });
+      els.btnReplay.addEventListener("click", () => {
+        if (state.isAnimating) return;
+        const wasDone = state.completedSteps.has(state.stepIndex);
+        state.completedSteps.delete(state.stepIndex);
+        animateFold(0, 1, STEPS[state.stepIndex].duration, () => {
+          if (wasDone) state.completedSteps.add(state.stepIndex);
+          renderStep();
+        });
+      });
+      els.btnHint.addEventListener("click", () => { state.hintVisible = !state.hintVisible; renderStep(); });
+      els.btnAuto.addEventListener("click", () => {
+        if (state.isAnimating) return;
+        animateFold(state.progress, 1, STEPS[state.stepIndex].duration, completeCurrentStep);
+      });
+      document.getElementById("btn-fold-again").addEventListener("click", () => {
+        state.stepIndex = 0; state.completedSteps.clear(); state.undoStack = []; state.redoStack = [];
+        showScreen("fold"); renderStep();
+      });
+      document.getElementById("btn-choose-another").addEventListener("click", () => showScreen("color"));
+
+      initSwatches();
+    })();
+  </script>
+</body>
+</html>
